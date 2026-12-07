@@ -1,4 +1,5 @@
 using UnityEngine;
+using TMPro;
 
 public class ControlCarro : MonoBehaviour
 {
@@ -7,12 +8,16 @@ public class ControlCarro : MonoBehaviour
     public float velMaxima = 8f;
     public float giro = 150f;
     public float agarre = 0.9f; // en 0 resbala y en 1 no resbala
-
     public Vector2 frenteSprite = Vector2.up;
-
     Rigidbody2D rigidbody;
     float aceleracionInput;
     float giroInput;
+
+    //tiempo de juego
+    public TextMeshProUGUI textTimer;
+    float timer;
+    int levelTimer;
+    public int tiempoNivel;
 
     private void Awake()
     {
@@ -22,7 +27,10 @@ public class ControlCarro : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        
+        //inicializar el tiempo del nivel
+        timer=Time.time;
+        levelTimer=tiempoNivel;
+        textTimer.SetText("" + levelTimer);
     }
 
     // Update is called once per frame
@@ -30,6 +38,15 @@ public class ControlCarro : MonoBehaviour
     {
         aceleracionInput = Input.GetAxis("Vertical");
         giroInput = Input.GetAxis("Horizontal");
+
+        //tiempo
+        if(Time.time > timer)
+        {
+            levelTimer++;
+            textTimer.SetText("" + levelTimer);
+            timer++;
+
+        }
     }
 
     private void FixedUpdate()
