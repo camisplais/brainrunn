@@ -1,9 +1,11 @@
 using UnityEngine;
 
-public class BombaRecoger : MonoBehaviour
+public class ObjetoRecoger : MonoBehaviour
 {
-    //bomba que esta en la pista en modo Battle; el jugador la recoge al pasar encima
-    public ModoBattle modoJuego;
+    //Battle: objeto en la pista; el jugador lo recoge al pasar encima
+    //tipo: 0 = bomba, 1 = bate, 2 = zapatilla, 3 = zapatilla de ballet, 4 = capuccino
+    public ModoJuego modoJuego;
+    public int tipo = 0;
     public float tiempoReaparecer = 5f;
 
     SpriteRenderer sprite;
@@ -27,8 +29,8 @@ public class BombaRecoger : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        //solo el jugador recoge bombas (si ya tiene el maximo, no la recoge)
-        if (other.GetComponent<ControlCarro>() != null && modoJuego.RecogerBomba())
+        //solo el jugador recoge objetos (si ya tiene 3 de ese tipo, no lo recoge)
+        if (other.GetComponent<ControlCarro>() != null && modoJuego.RecogerObjeto(tipo))
         {
             sprite.enabled = false;
             colisionador.enabled = false;

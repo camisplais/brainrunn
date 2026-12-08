@@ -22,12 +22,13 @@ public class RankingScript : MonoBehaviour
     //cuantas partidas se muestran en el registro
     public int partidasEnRegistro = 4;
 
-    //en Grand Prix se llena antes de llamar TerminarPartida (1 = primer lugar)
+    //ModoJuego lo llena en Grand Prix (1 = primer lugar)
     [HideInInspector] public int lugarGrandPrix = 0;
 
-    //de que modo son los records de esta escena: 0 = Grand Prix, 1 = Trial, 2 = Battle
-    //cada modo guarda sus records aparte: Trial = "", Grand Prix = "GP_", Battle = "Battle_"
-    public int modo = 1;
+    //cada modo guarda sus records aparte:
+    //Trial = "" (asi se conservan los records que ya habia), Grand Prix = "GP_", Battle = "Battle_"
+    //-1 = usar el modo elegido en el menu; 0, 1 o 2 = fijar el modo de esta escena
+    public int modo = -1;
     string prefijo = "";
     string nombreModo = "TRIAL";
     bool mayorEsMejor = false; //en Battle gana el que tiene MAS impactos; en los demas, el MENOR tiempo
@@ -50,6 +51,10 @@ public class RankingScript : MonoBehaviour
         panelNombre.SetActive(false);
         panelRanking.SetActive(false);
 
+        if (modo == -1)
+        {
+            modo = PlayerPrefs.GetInt("Modo", 1);
+        }
         if (modo == 0)
         {
             prefijo = "GP_";
@@ -69,8 +74,7 @@ public class RankingScript : MonoBehaviour
 
     }
 
-    //se llama cuando termina la partida (VueltasTrial, ModoBattle o el Grand Prix)
-    //valor = tiempo en segundos, o impactos en Battle
+    //ModoJuego llama esto cuando termina la partida
     public void TerminarPartida(int valor)
     {
         valorFinal = valor;

@@ -29,8 +29,8 @@ public class ControlCarro : MonoBehaviour
     //en Battle el tiempo va hacia atras (de 90 a 0)
     public bool cuentaAtras = false;
 
-    //si esta prendido, el carro espera a que ModoBattle diga "GO" (cuenta regresiva 3, 2, 1)
-    //apagado = funciona como siempre (Trial y Pista)
+    //si esta prendido, el carro espera a que ModoJuego diga "GO" (cuenta regresiva 3, 2, 1)
+    //apagado = funciona como siempre (por ejemplo en la escena Pista)
     public bool esperarCuentaRegresiva = false;
     bool carreraIniciada = true;
     bool carreraTerminada = false;
@@ -45,9 +45,14 @@ public class ControlCarro : MonoBehaviour
     public GameObject marcaLlanta;
     float tiempoMarca = 0;
 
+    //Battle: despues de un golpe el carro parpadea y no recibe otro golpe por un rato
+    SpriteRenderer sprite;
+    float tiempoGolpe = 0;
+
     private void Awake()
     {
         rigidbody = GetComponent<Rigidbody2D>();
+        sprite = GetComponent<SpriteRenderer>();
     }
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -56,7 +61,7 @@ public class ControlCarro : MonoBehaviour
         //inicializar el tiempo del nivel
         timer=Time.time;
         levelTimer=tiempoNivel;
-        textTimer.SetText("" + levelTimer);
+        textTimer.SetText(FormatoTiempo(levelTimer));
 
         if (esperarCuentaRegresiva)
         {
@@ -64,16 +69,16 @@ public class ControlCarro : MonoBehaviour
         }
     }
 
-    //ModoBattle llama esto al decir "GO"
+    //ModoJuego llama esto al decir "GO"
     public void IniciarCarrera()
     {
         carreraIniciada = true;
         timer = Time.time + 1;
         levelTimer = tiempoNivel;
-        textTimer.SetText("" + levelTimer);
+        textTimer.SetText(FormatoTiempo(levelTimer));
     }
 
-    //se llama al terminar la partida (Trial al completar las vueltas, Battle al acabarse el tiempo)
+    //ModoJuego llama esto al terminar la partida
     public void TerminarCarrera()
     {
         carreraTerminada = true;
@@ -85,14 +90,49 @@ public class ControlCarro : MonoBehaviour
         rigidbody.linearVelocity = Vector2.zero;
     }
 
+    //Battle: ModoJuego llama esto cuando al jugador le pega un objeto de la compu
+    public void RecibirGolpe()
+    {
+        rigidbody.linearVelocity = rigidbody.linearVelocity * 0.2f; //casi se detiene
+        rigidbody.rotation += 120;                                  //y da un giro
+        tiempoGolpe = 1.5f;
+    }
+
+    public bool EstaInvencible()
+    {
+        return tiempoGolpe > 0;
+    }
+
     public int ObtenerTiempo()
     {
         return levelTimer;
     }
 
+    //convierte segundos a minutos:segundos, por ejemplo 75 -> "1:15"
+    string FormatoTiempo(int segundosTotales)
+    {
+        int minutos = segundosTotales / 60;
+        int segundos = segundosTotales % 60;
+        return minutos + ":" + segundos.ToString("00");
+    }
+
     // Update is called once per frame
     void Update()
     {
+        //parpadeo en rojo despues de un golpe
+        if (tiempoGolpe > 0)
+        {
+            tiempoGolpe -= Time.deltaTime;
+            if (tiempoGolpe > 0 && (int)(Time.time * 10) % 2 == 0)
+            {
+                sprite.color = new Color(1f, 0.4f, 0.4f);
+            }
+            else
+            {
+                sprite.color = Color.white;
+            }
+        }
+
         //antes del GO o despues de terminar, el carro no se mueve ni avanza el tiempo
         if (carreraIniciada == false || carreraTerminada)
         {
@@ -128,7 +168,7 @@ public class ControlCarro : MonoBehaviour
             {
                 levelTimer++;
             }
-            textTimer.SetText("" + levelTimer);
+            textTimer.SetText(FormatoTiempo(levelTimer));
             timer++;
 
         }
