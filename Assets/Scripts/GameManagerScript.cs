@@ -27,6 +27,24 @@ public class GameManagerScript : MonoBehaviour
         SceneManager.LoadScene(1);
     }
 
+    void newMode()
+    {
+        SceneManager.LoadScene(2);
+    }
+
+    public void ButtonNewChar()
+    {
+        soundScript.PlayClickButton();
+        Invoke(nameof(IrAlJuego), 0.5f);
+    }
+
+    public void ButtonNewMode()
+    {
+        soundScript.PlayClickButton();
+        Invoke(nameof(newMode), 0.5f);
+    }
+
+
 
 
 }

@@ -42,6 +42,7 @@ public class ElegirPersonajeScript : MonoBehaviour
     }
     public void Anterior()  
     { 
+        Debug.Log("ANTERIOR llamado");
         Seleccionar((actual - 1 + animaciones.Length) % animaciones.Length); 
         soundScript.PlayFlechas();
 
