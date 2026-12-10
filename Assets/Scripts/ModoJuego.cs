@@ -181,15 +181,25 @@ public class ModoJuego : MonoBehaviour
     void Start()
     {
         panelPausa.SetActive(false);
+        panelInstrucciones.SetActive(false);
         textoInfo.SetText("");
 
         //si venimos del boton "Records" del menu, solo mostramos el ranking
+        //(sin instructivo, sin HUD y solo con el boton de regresar)
         if (PlayerPrefs.GetInt("SoloVerRanking", 0) == 1)
         {
             PlayerPrefs.SetInt("SoloVerRanking", 0);
             terminado = true;
             textoCentro.SetText("");
-            rankingScript.MostrarRanking();
+            for (int i = 0; i < corazones.Length; i++)
+            {
+                corazones[i].SetActive(false);
+            }
+            for (int i = 0; i < cronometro.Length; i++)
+            {
+                cronometro[i].SetActive(false);
+            }
+            rankingScript.MostrarSoloRanking();
             return;
         }
 
@@ -638,7 +648,15 @@ public class ModoJuego : MonoBehaviour
             rankingScript.detalleBattle = "DAÑO " + impactos + "  LUGAR " + Lugar() + "°  VUELTAS " + progresoJugador.vueltas;
         }
 
-        rankingScript.TerminarPartida(valor, TablaResultados());
+        //en Trial vas solo, asi que no hay tabla de posiciones
+        if (modo == 1)
+        {
+            rankingScript.TerminarPartida(valor, "");
+        }
+        else
+        {
+            rankingScript.TerminarPartida(valor, TablaResultados());
+        }
     }
 
     //tabla de posiciones de esta partida; "{JUGADOR}" se cambia por tu nombre al guardarlo
