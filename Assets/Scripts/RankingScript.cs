@@ -31,9 +31,20 @@ public class RankingScript : MonoBehaviour
     public int modo = -1;
     string prefijo = "";
     string nombreModo = "TRIAL";
-    bool mayorEsMejor = false; //en Battle gana el que tiene MAS impactos; en los demas, el MENOR tiempo
+    bool mayorEsMejor = false; //en Battle gana el que tiene MAS puntos; en los demas, el MENOR valor
 
-    int valorFinal;       //tiempo en segundos, o impactos en Battle
+    //Battle: texto con el desglose de puntos (lo llena ModoJuego)
+    [HideInInspector] public string detalleBattle = "";
+    [HideInInspector] public string tituloBattle = "¡FIN DE LA BATALLA!";
+
+    //tabla de posiciones de la partida; se muestra unos segundos antes de los records
+    public float segundosResultados = 4f;
+    string tablaResultados = "";
+
+    //letras que se pueden usar en el nombre (las que tiene la fuente del juego)
+    string letrasPermitidas = "ABCDEFGHIJKLMNOPQRSTUVWXYZÁÉÍÓÚÑÜ0123456789 ";
+
+    int valorFinal;       //Trial: segundos; Grand Prix: lugar x 10000 + segundos; Battle: puntos
     int ultimoLugar = -1; //lugar que acaba de ganar el jugador (-1 = ninguno)
 
     //colores del juego (en formato de texto para TextMeshPro)
@@ -77,7 +88,13 @@ public class RankingScript : MonoBehaviour
     //ModoJuego llama esto cuando termina la partida
     public void TerminarPartida(int valor)
     {
+        TerminarPartida(valor, "");
+    }
+
+    public void TerminarPartida(int valor, string tabla)
+    {
         valorFinal = valor;
+        tablaResultados = tabla;
 
         //revisar si es el mejor de todos
         string titulo = "¡LLEGASTE A LA META!";
@@ -87,17 +104,21 @@ public class RankingScript : MonoBehaviour
         }
         if (modo == 2)
         {
-            titulo = "¡SE ACABO EL TIEMPO!";
+            titulo = tituloBattle;
         }
         if (EsMejor(valorFinal, MejorValor()))
         {
-            titulo = "¡NUEVO RECORD!";
+            titulo = "¡NUEVO RÉCORD!";
         }
 
         string etiqueta = "TU TIEMPO: ";
+        if (modo == 0)
+        {
+            etiqueta = "RESULTADO: ";
+        }
         if (modo == 2)
         {
-            etiqueta = "IMPACTOS: ";
+            etiqueta = "<size=70%>" + detalleBattle + "</size>\nPUNTOS: ";
         }
 
         //<color> cambia el color y <size> el tamaño de una parte del texto
@@ -124,7 +145,7 @@ public class RankingScript : MonoBehaviour
 
         soundScript.PlayClickButton();
 
-        string nombre = inputNombre.text.ToUpper();
+        string nombre = LimpiarNombre(inputNombre.text);
         if (nombre == "")
         {
             nombre = "???";
@@ -134,7 +155,47 @@ public class RankingScript : MonoBehaviour
         GuardarEnRanking(nombre);
 
         panelNombre.SetActive(false);
-        MostrarRanking();
+
+        //primero la tabla de posiciones de la partida, y unos segundos despues los records
+        if (tablaResultados != "")
+        {
+            MostrarResultados(nombre);
+            Invoke(nameof(MostrarRanking), segundosResultados);
+        }
+        else
+        {
+            MostrarRanking();
+        }
+    }
+
+    //quita los caracteres que la fuente no tiene (emojis, simbolos raros)
+    string LimpiarNombre(string texto)
+    {
+        string limpio = "";
+        string mayusculas = texto.ToUpper();
+        for (int i = 0; i < mayusculas.Length; i++)
+        {
+            if (letrasPermitidas.IndexOf(mayusculas[i]) != -1)
+            {
+                limpio += mayusculas[i];
+            }
+        }
+        return limpio.Trim();
+    }
+
+    //tabla de posiciones de la partida que se acaba de jugar
+    void MostrarResultados(string nombre)
+    {
+        string texto = "<align=center><size=150%><color=" + colorRosa + ">RESULTADOS</color></size>\n" +
+                       "<size=70%><color=" + colorLila + ">MODO " + nombreModo + "</color></size></align>\n\n";
+        texto += tablaResultados.Replace("{JUGADOR}", nombre);
+        textoRanking.SetText(texto);
+
+        if (textoRegistro != null)
+        {
+            textoRegistro.SetText("<color=" + colorLila + ">EN UNOS SEGUNDOS VERÁS LOS RÉCORDS...</color>");
+        }
+        panelRanking.SetActive(true);
     }
 
     //true si "nuevo" es mejor que "guardado" (-1 = lugar vacio, cualquier valor es mejor)
@@ -163,6 +224,11 @@ public class RankingScript : MonoBehaviour
         if (mayorEsMejor)
         {
             return "" + valor;
+        }
+        //Grand Prix: el lugar va en los miles (10080 = 1er lugar en 1:20)
+        if (modo == 0)
+        {
+            return (valor / 10000) + "° " + FormatoTiempo(valor % 10000);
         }
         return FormatoTiempo(valor);
     }
@@ -222,17 +288,21 @@ public class RankingScript : MonoBehaviour
     public void MostrarRanking()
     {
         string columna = "TIEMPO";
+        if (modo == 0)
+        {
+            columna = "LUGAR Y TIEMPO";
+        }
         if (mayorEsMejor)
         {
-            columna = "IMPACTOS";
+            columna = "PUNTOS";
         }
 
         //<align=center> centra el titulo
         //<pos=10%> mueve el texto a esa parte del renglon, asi las columnas quedan alineadas
-        string texto = "<align=center><size=150%><color=" + colorRosa + ">RECORDS</color></size>\n" +
+        string texto = "<align=center><size=150%><color=" + colorRosa + ">RÉCORDS</color></size>\n" +
                        "<size=70%><color=" + colorLila + ">MODO " + nombreModo + "</color></size></align>\n\n";
 
-        texto += "<size=70%><color=" + colorLila + ">#<pos=10%>NOMBRE<pos=48%>" + columna + "<pos=68%>PERSONAJE</color></size>\n";
+        texto += "<size=70%><color=" + colorLila + ">#<pos=10%>NOMBRE<pos=44%>" + columna + "<pos=74%>PERSONAJE</color></size>\n";
 
         for (int i = 0; i < lugaresRanking; i++)
         {
@@ -264,8 +334,8 @@ public class RankingScript : MonoBehaviour
                 }
 
                 string renglon = "<color=" + color + ">" + (i + 1) + ".<pos=10%>" + nombre +
-                                 "<pos=48%>" + FormatoValor(valor) +
-                                 "<pos=68%><size=60%>" + personaje + "</size></color>";
+                                 "<pos=44%>" + FormatoValor(valor) +
+                                 "<pos=74%><size=60%>" + personaje + "</size></color>";
 
                 //<mark> resalta el renglon del jugador que acaba de guardar
                 if (i == ultimoLugar)
@@ -282,7 +352,7 @@ public class RankingScript : MonoBehaviour
         if (textoRegistro != null)
         {
             int total = PlayerPrefs.GetInt(prefijo + "TotalPartidas", 0);
-            string registro = "<color=" + colorRosa + ">ULTIMAS PARTIDAS</color>  (" + total + " jugadas)\n";
+            string registro = "<color=" + colorRosa + ">ÚLTIMAS PARTIDAS</color>  (" + total + " jugadas)\n";
             for (int i = total - 1; i >= 0 && i >= total - partidasEnRegistro; i--)
             {
                 registro += PlayerPrefs.GetString(prefijo + "Partida" + i + "_Fecha", "") +
@@ -296,7 +366,7 @@ public class RankingScript : MonoBehaviour
     }
 
     //convierte segundos a minutos:segundos, por ejemplo 75 -> "1:15"
-    string FormatoTiempo(int segundosTotales)
+    public string FormatoTiempo(int segundosTotales)
     {
         int minutos = segundosTotales / 60;
         int segundos = segundosTotales % 60;
@@ -313,6 +383,30 @@ public class RankingScript : MonoBehaviour
     void ReiniciarEscena()
     {
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    //boton "Modo": regresa a elegir modo de juego (se queda el mismo personaje)
+    public void IrASeleccionModo()
+    {
+        soundScript.PlayClickButton();
+        Invoke(nameof(CargarSeleccionModo), 0.5f);
+    }
+
+    void CargarSeleccionModo()
+    {
+        SceneManager.LoadScene(2); //ElegirModo
+    }
+
+    //boton "Personaje": regresa a elegir personaje
+    public void IrASeleccionPersonaje()
+    {
+        soundScript.PlayClickButton();
+        Invoke(nameof(CargarSeleccionPersonaje), 0.5f);
+    }
+
+    void CargarSeleccionPersonaje()
+    {
+        SceneManager.LoadScene(1); //ElegirPersonaje
     }
 
     //boton "Menu"
