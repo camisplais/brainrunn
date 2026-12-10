@@ -37,9 +37,17 @@ public class RankingScript : MonoBehaviour
     [HideInInspector] public string detalleBattle = "";
     [HideInInspector] public string tituloBattle = "¡FIN DE LA BATALLA!";
 
-    //tabla de posiciones de la partida; se muestra unos segundos antes de los records
-    public float segundosResultados = 4f;
+    //tabla de posiciones de la partida; se muestra antes de los records hasta que el jugador le da "Siguiente"
     string tablaResultados = "";
+    bool viendoResultados = false;
+    int cuadroResultados = 0; //cuadro (frame) en que se abrio la tabla, para que el Enter del nombre no la salte
+
+    //botones del panel de ranking
+    public GameObject botonRepetir;
+    public GameObject botonModo;
+    public GameObject botonPersonaje;
+    public GameObject botonSiguiente;
+    public TextMeshProUGUI textoBotonModo;
 
     //letras que se pueden usar en el nombre (las que tiene la fuente del juego)
     string letrasPermitidas = "ABCDEFGHIJKLMNOPQRSTUVWXYZÁÉÍÓÚÑÜ0123456789 ";
@@ -82,7 +90,14 @@ public class RankingScript : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-
+        //en la tabla de posiciones, Enter o Espacio tambien pasan a los records
+        if (viendoResultados && Time.frameCount > cuadroResultados + 1)
+        {
+            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space))
+            {
+                Siguiente();
+            }
+        }
     }
 
     //ModoJuego llama esto cuando termina la partida
@@ -156,11 +171,10 @@ public class RankingScript : MonoBehaviour
 
         panelNombre.SetActive(false);
 
-        //primero la tabla de posiciones de la partida, y unos segundos despues los records
+        //primero la tabla de posiciones de la partida; con "Siguiente" se pasa a los records
         if (tablaResultados != "")
         {
             MostrarResultados(nombre);
-            Invoke(nameof(MostrarRanking), segundosResultados);
         }
         else
         {
@@ -193,9 +207,39 @@ public class RankingScript : MonoBehaviour
 
         if (textoRegistro != null)
         {
-            textoRegistro.SetText("<color=" + colorLila + ">EN UNOS SEGUNDOS VERÁS LOS RÉCORDS...</color>");
+            textoRegistro.SetText("<color=" + colorLila + ">PRESIONA SIGUIENTE (O ENTER) PARA VER LOS RÉCORDS</color>");
         }
+
+        //solo se ve el boton "Siguiente"
+        botonRepetir.SetActive(false);
+        botonModo.SetActive(false);
+        botonPersonaje.SetActive(false);
+        botonSiguiente.SetActive(true);
+
+        viendoResultados = true;
+        cuadroResultados = Time.frameCount;
         panelRanking.SetActive(true);
+    }
+
+    //boton "Siguiente" de la tabla de posiciones
+    public void Siguiente()
+    {
+        if (viendoResultados == false)
+        {
+            return;
+        }
+        viendoResultados = false;
+        soundScript.PlayClickButton();
+        MostrarRanking();
+    }
+
+    //boton "Records" de la seleccion de modo: solo se ven los records y el boton de regresar
+    public void MostrarSoloRanking()
+    {
+        MostrarRanking();
+        botonRepetir.SetActive(false);
+        botonPersonaje.SetActive(false);
+        textoBotonModo.SetText("REGRESAR");
     }
 
     //true si "nuevo" es mejor que "guardado" (-1 = lugar vacio, cualquier valor es mejor)
@@ -361,6 +405,12 @@ public class RankingScript : MonoBehaviour
             }
             textoRegistro.SetText(registro);
         }
+
+        //botones normales del final: repetir, modo y personaje
+        botonRepetir.SetActive(true);
+        botonModo.SetActive(true);
+        botonPersonaje.SetActive(true);
+        botonSiguiente.SetActive(false);
 
         panelRanking.SetActive(true);
     }
