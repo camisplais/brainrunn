@@ -60,6 +60,9 @@ public class ModoJuego : MonoBehaviour
     int seleccionado = 0;                //cual se lanza con X o se deja con C
     int impactos = 0;
 
+    //Battle: dura 3 minutos (o hasta que pierdas todas las vidas)
+    public int duracionBattle = 180;     //segundos
+
     //Battle: vidas del jugador
     public int vidasIniciales = 3;
     public int golpesPorCorazon = 3;     //cada corazon aguanta 3 golpes
@@ -67,6 +70,24 @@ public class ModoJuego : MonoBehaviour
     public float velocidadCPUBattle = 1.4f;
     int vidas;
     int golpes = 0;
+
+    //instructivo que aparece al iniciar cada partida (una imagen por modo: 0 GP, 1 Trial, 2 Battle)
+    public GameObject panelInstrucciones;
+    public UnityEngine.UI.Image imagenInstrucciones;
+    public Sprite[] instruccionesPorModo;
+    bool mostrandoInstrucciones = false;
+
+    //musica de fondo de cada modo (0 GP, 1 Trial, 2 Battle); si una esta vacia se queda la que ya tiene la camara
+    public AudioSource musica;
+    public AudioClip[] musicaPorModo;
+
+    //nombres de los personajes (mismo orden que en ElegirPersonaje) para la tabla de resultados
+    public string[] nombresPersonajes = { "TUNG TUNG", "TRALALERO", "BALLERINA", "ASSASINO" };
+
+    //Battle: como se calculan los puntos
+    public int puntosPorImpacto = 100;   //lo que mas cuenta es el dano que haces
+    public int puntosPorLugar = 75;      //1er lugar = 3 x 75, 2do = 2 x 75, 3ro = 75, 4to = 0
+    public int puntosPorVuelta = 50;
 
     int vueltasTotales;
     int vueltasAnteriores = 0;
@@ -103,8 +124,16 @@ public class ModoJuego : MonoBehaviour
             {
                 carrosCPU[k].GetComponent<SpriteRenderer>().sprite = carrosPersonajes[i];
                 carrosCPU[k].spriteObjeto = spritesObjetos[i + 1]; //su objeto (bate, zapatilla...)
+                carrosCPU[k].nombre = nombresPersonajes[i];
                 k++;
             }
+        }
+
+        //musica del modo
+        if (musica != null && modo < musicaPorModo.Length && musicaPorModo[modo] != null)
+        {
+            musica.clip = musicaPorModo[modo];
+            musica.Play();
         }
 
         if (modo == 0)
@@ -164,8 +193,6 @@ public class ModoJuego : MonoBehaviour
             return;
         }
 
-        //mientras la cuenta regresiva, recordar los controles
-        string controles = "<size=60%>ESPACIO: DERRAPAR\nESC: PAUSA";
         if (modo == 0)
         {
             ColocarObstaculos();
@@ -173,16 +200,41 @@ public class ModoJuego : MonoBehaviour
         if (modo == 2)
         {
             ColocarObjetos();
-            controles += "\nQ: CAMBIAR OBJETO\nX: LANZAR  C: DEJAR";
         }
-        textoInfo.SetText(controles + "</size>");
 
+        //antes de empezar se muestra el instructivo del modo
+        imagenInstrucciones.sprite = instruccionesPorModo[modo];
+        panelInstrucciones.SetActive(true);
+        mostrandoInstrucciones = true;
+        textoCentro.SetText("");
+    }
+
+    //boton "A JUGAR" del instructivo (o Enter / Espacio): empieza la cuenta regresiva
+    public void EmpezarPartida()
+    {
+        if (mostrandoInstrucciones == false)
+        {
+            return;
+        }
+        mostrandoInstrucciones = false;
+        panelInstrucciones.SetActive(false);
+        soundScript.PlayClickButton();
         textoCentro.SetText("3");
     }
 
     // Update is called once per frame
     void Update()
     {
+        //mientras se ve el instructivo, Enter o Espacio empiezan la partida
+        if (mostrandoInstrucciones)
+        {
+            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space))
+            {
+                EmpezarPartida();
+            }
+            return;
+        }
+
         //pausa con Esc
         if (Input.GetKeyDown(KeyCode.Escape) && terminado == false)
         {
@@ -262,7 +314,7 @@ public class ModoJuego : MonoBehaviour
             vueltasAnteriores = progresoJugador.vueltas;
             if (vueltasAnteriores == vueltasTotales - 1)
             {
-                Aviso("¡ULTIMA VUELTA!", 2);
+                Aviso("¡ÚLTIMA VUELTA!", 2);
             }
             else if (vueltasAnteriores < vueltasTotales)
             {
@@ -286,16 +338,42 @@ public class ModoJuego : MonoBehaviour
             int mejor = rankingScript.MejorValor();
             if (mejor != -1)
             {
-                info += "\n<size=70%>RECORD " + rankingScript.FormatoValor(mejor) + "</size>";
+                info += "\n<size=70%>RÉCORD " + rankingScript.FormatoValor(mejor) + "</size>";
             }
         }
         textoInfo.SetText(info);
 
-        //llego a la meta en la ultima vuelta
-        if (progresoJugador.vueltas >= vueltasTotales)
+        //Trial: termina cuando completas tus vueltas
+        if (modo == 1 && progresoJugador.vueltas >= vueltasTotales)
         {
             Terminar(jugador.ObtenerTiempo());
         }
+
+        //Grand Prix: termina cuando el LIDER (tu o la compu) completa la ultima vuelta
+        //en ese momento las posiciones se congelan (vueltas completadas + posicion en la pista)
+        if (modo == 0 && AlguienTermino())
+        {
+            int lugar = Lugar();
+            //se guarda primero el lugar y luego el tiempo: 1er lugar en 1:20 = 10080
+            Terminar(lugar * 10000 + jugador.ObtenerTiempo());
+        }
+    }
+
+    //Grand Prix: true si algun carro ya completo todas las vueltas
+    bool AlguienTermino()
+    {
+        if (progresoJugador.vueltas >= vueltasTotales)
+        {
+            return true;
+        }
+        for (int i = 0; i < carrosCPU.Length; i++)
+        {
+            if (carrosCPU[i].progreso.vueltas >= vueltasTotales)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     //en que lugar va el jugador (1 = primero)
@@ -333,17 +411,40 @@ public class ModoJuego : MonoBehaviour
             DejarObjetoJugador();
         }
 
-        textoInfo.SetText("IMPACTOS " + impactos +
+        //tiempo que le queda a la batalla (el reloj del jugador cuenta hacia arriba)
+        int restante = duracionBattle - jugador.ObtenerTiempo();
+        if (restante <= 0)
+        {
+            restante = 0;
+            rankingScript.tituloBattle = "¡SE ACABÓ EL TIEMPO!";
+            Terminar(PuntosBattle());
+            return;
+        }
+
+        string colorTiempo = "#FFFFFF";
+        if (restante <= 30)
+        {
+            colorTiempo = "#DB41BC"; //los ultimos 30 segundos en rosa
+        }
+
+        textoInfo.SetText("<color=" + colorTiempo + ">TIEMPO " + rankingScript.FormatoTiempo(restante) + "</color>" +
+                          "\nDAÑO " + impactos +
                           "\n<color=#FFD700>" + nombresObjetos[seleccionado] + " " + inventario[seleccionado] + "/" + maxPorObjeto + "</color>" +
                           "\n<size=60%>Q CAMBIAR  X LANZAR  C DEJAR</size>");
     }
 
     //Battle: un objeto de la compu le pego al jugador
-    public void GolpeJugador()
+    public void GolpeJugador(CarroCPU quien)
     {
         if (terminado || jugador.EstaInvencible())
         {
             return;
+        }
+
+        //anotar quien le pego (para la tabla de resultados)
+        if (quien != null)
+        {
+            quien.golpesDados++;
         }
 
         golpes++;
@@ -362,12 +463,13 @@ public class ModoJuego : MonoBehaviour
 
         if (vidas <= 0)
         {
-            Terminar(impactos);
+            rankingScript.tituloBattle = "¡TE QUEDASTE SIN VIDAS!";
+            Terminar(PuntosBattle());
         }
         else
         {
             int faltan = golpesPorCorazon - (golpes % golpesPorCorazon);
-            Aviso("<size=60%>¡AUCH! " + faltan + " PARA PERDER CORAZON</size>", 1f);
+            Aviso("<size=60%>¡AUCH! " + faltan + " PARA PERDER UN CORAZÓN</size>", 1f);
         }
     }
 
@@ -378,6 +480,7 @@ public class ModoJuego : MonoBehaviour
         GameObject objeto = Instantiate(objetoArrojable, posicion, Quaternion.identity);
         objeto.GetComponent<SpriteRenderer>().sprite = cpu.spriteObjeto;
         objeto.GetComponent<ObjetoArrojable>().Lanzar(direccion, this, false);
+        objeto.GetComponent<ObjetoArrojable>().dueno = cpu;
         objeto.SetActive(true);
     }
 
@@ -390,6 +493,7 @@ public class ModoJuego : MonoBehaviour
         GameObject objeto = Instantiate(objetoArrojable, posicion, cpu.transform.rotation);
         objeto.GetComponent<SpriteRenderer>().sprite = cpu.spriteObjeto;
         objeto.GetComponent<ObjetoArrojable>().Colocar(this, false);
+        objeto.GetComponent<ObjetoArrojable>().dueno = cpu;
         objeto.SetActive(true);
     }
 
@@ -506,27 +610,119 @@ public class ModoJuego : MonoBehaviour
         soundScript.PlayClickButton();
     }
 
+    //Battle: puntos = dano + lugar + vueltas
+    int PuntosBattle()
+    {
+        int lugar = Lugar();
+        return impactos * puntosPorImpacto + (carrosCPU.Length + 1 - lugar) * puntosPorLugar + progresoJugador.vueltas * puntosPorVuelta;
+    }
+
     void Terminar(int valor)
     {
         terminado = true;
         jugador.TerminarCarrera();
         textoCentro.SetText("");
 
-        //en Battle los demas carros tambien se detienen
-        if (modo == 2)
+        //los carros de la compu se detienen (las posiciones quedan congeladas)
+        for (int i = 0; i < carrosCPU.Length; i++)
         {
-            for (int i = 0; i < carrosCPU.Length; i++)
-            {
-                carrosCPU[i].puedeMoverse = false;
-            }
+            carrosCPU[i].puedeMoverse = false;
         }
 
         if (modo == 0)
         {
             rankingScript.lugarGrandPrix = Lugar();
         }
+        if (modo == 2)
+        {
+            rankingScript.detalleBattle = "DAÑO " + impactos + "  LUGAR " + Lugar() + "°  VUELTAS " + progresoJugador.vueltas;
+        }
 
-        rankingScript.TerminarPartida(valor);
+        rankingScript.TerminarPartida(valor, TablaResultados());
+    }
+
+    //tabla de posiciones de esta partida; "{JUGADOR}" se cambia por tu nombre al guardarlo
+    string TablaResultados()
+    {
+        //juntar a todos los carros que corrieron
+        int total = 1;
+        if (modo != 1)
+        {
+            total += carrosCPU.Length;
+        }
+        string[] nombres = new string[total];
+        float[] avances = new float[total];
+        int[] vueltas = new int[total];
+        int[] dano = new int[total];
+        bool[] esJugador = new bool[total];
+
+        nombres[0] = "{JUGADOR}";
+        avances[0] = progresoJugador.Avance();
+        vueltas[0] = progresoJugador.vueltas;
+        dano[0] = impactos;
+        esJugador[0] = true;
+        for (int i = 1; i < total; i++)
+        {
+            CarroCPU cpu = carrosCPU[i - 1];
+            nombres[i] = cpu.nombre;
+            avances[i] = cpu.progreso.Avance();
+            vueltas[i] = cpu.progreso.vueltas;
+            dano[i] = cpu.golpesDados;
+            esJugador[i] = false;
+        }
+
+        //ordenar del que va mas adelante al que va mas atras (ordenamiento burbuja)
+        for (int a = 0; a < total - 1; a++)
+        {
+            for (int b = 0; b < total - 1 - a; b++)
+            {
+                if (avances[b] < avances[b + 1])
+                {
+                    float f = avances[b]; avances[b] = avances[b + 1]; avances[b + 1] = f;
+                    string n = nombres[b]; nombres[b] = nombres[b + 1]; nombres[b + 1] = n;
+                    int v = vueltas[b]; vueltas[b] = vueltas[b + 1]; vueltas[b + 1] = v;
+                    int d = dano[b]; dano[b] = dano[b + 1]; dano[b + 1] = d;
+                    bool j = esJugador[b]; esJugador[b] = esJugador[b + 1]; esJugador[b + 1] = j;
+                }
+            }
+        }
+
+        //armar el texto
+        string columna = "VUELTAS";
+        if (modo == 2)
+        {
+            columna = "DAÑO";
+        }
+        string texto = "<size=70%><color=#BFAEEB>#<pos=10%>PILOTO<pos=62%>VUELTAS";
+        if (modo == 2)
+        {
+            texto = "<size=70%><color=#BFAEEB>#<pos=10%>PILOTO<pos=55%>VUELTAS<pos=80%>" + columna;
+        }
+        texto += "</color></size>\n";
+
+        for (int i = 0; i < total; i++)
+        {
+            string renglon = (i + 1) + ".<pos=10%>" + nombres[i];
+            if (modo == 2)
+            {
+                renglon += "<pos=55%>" + vueltas[i] + "<pos=80%>" + dano[i];
+            }
+            else if (modo == 1)
+            {
+                renglon += "<pos=62%>" + vueltas[i] + "   " + rankingScript.FormatoTiempo(jugador.ObtenerTiempo());
+            }
+            else
+            {
+                renglon += "<pos=62%>" + vueltas[i];
+            }
+
+            if (esJugador[i])
+            {
+                renglon = "<color=#FFD700>" + renglon + "</color>";
+            }
+            texto += renglon + "\n";
+        }
+        return texto;
     }
 
     //muestra un mensaje en el centro por unos segundos

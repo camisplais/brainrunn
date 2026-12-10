@@ -11,6 +11,9 @@ public class ObjetoArrojable : MonoBehaviour
 
     Vector2 direccion;
     ModoJuego modoJuego;
+
+    //carro de la compu que lo lanzo o lo dejo (vacio si es del jugador)
+    [HideInInspector] public CarroCPU dueno;
     bool esTrampa = false;
     bool delJugador = false;
 
@@ -72,7 +75,7 @@ public class ObjetoArrojable : MonoBehaviour
             //objeto de la compu: le pega al jugador
             if (other.GetComponent<ControlCarro>() != null)
             {
-                modoJuego.GolpeJugador();
+                modoJuego.GolpeJugador(dueno);
                 Destroy(gameObject);
             }
         }

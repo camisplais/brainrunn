@@ -94,8 +94,14 @@ public class ControlCarro : MonoBehaviour
     //Battle: ModoJuego llama esto cuando al jugador le pega un objeto de la compu
     public void RecibirGolpe()
     {
-        rigidbody.linearVelocity = rigidbody.linearVelocity * 0.2f; //casi se detiene
-        rigidbody.rotation += 120;                                  //y da un giro
+        rigidbody.linearVelocity = rigidbody.linearVelocity * 0.5f; //se frena a la mitad
+        //solo se inclina un poco hacia un lado, para que sea facil seguir por la carretera
+        float inclinacion = Random.Range(12f, 22f);
+        if (Random.value < 0.5f)
+        {
+            inclinacion = -inclinacion;
+        }
+        rigidbody.rotation += inclinacion;
         tiempoGolpe = 1.5f;
     }
 

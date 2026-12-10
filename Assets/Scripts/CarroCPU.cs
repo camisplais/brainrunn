@@ -20,6 +20,8 @@ public class CarroCPU : MonoBehaviour
     [HideInInspector] public Transform jugador;
     [HideInInspector] public ModoJuego modoJuego;
     [HideInInspector] public Sprite spriteObjeto;  //su objeto: bate, zapatilla, zapatilla de ballet o capuccino
+    [HideInInspector] public string nombre = "CPU"; //nombre del personaje, para la tabla de resultados
+    [HideInInspector] public int golpesDados = 0;   //cuantas veces le pego al jugador (Battle)
     public float distanciaPersecucion = 1.6f;   //si el jugador esta mas cerca que esto, lo persigue
     public float distanciaLanzar = 2.2f;        //si esta mas cerca que esto y enfrente, le lanza su objeto
     public float anguloLanzar = 18f;            //que tan derecho enfrente tiene que estar el jugador
@@ -108,10 +110,10 @@ public class CarroCPU : MonoBehaviour
 
     private void FixedUpdate()
     {
-        //aturdido: da vueltas y se va frenando
+        //aturdido: se sacude un poco y se va frenando (ya no da vueltas completas)
         if (tiempoAturdido > 0)
         {
-            rigidbody.MoveRotation(rigidbody.rotation + 720 * Time.fixedDeltaTime);
+            rigidbody.MoveRotation(rigidbody.rotation + Mathf.Sin(Time.time * 40) * 4);
             rigidbody.linearVelocity = rigidbody.linearVelocity * 0.9f;
             return;
         }
@@ -207,7 +209,7 @@ public class CarroCPU : MonoBehaviour
     //lo llama la bomba cuando le pega
     public void Aturdir()
     {
-        tiempoAturdido = 1.2f;
+        tiempoAturdido = 1f;
         sprite.color = new Color(1f, 0.4f, 0.4f);
     }
 
