@@ -25,6 +25,12 @@ public class PowerUpVelocidad : MonoBehaviour
             carro.Turbo(multiplicador, segundos);
             modoJuego.MostrarAviso("¡TURBO!", 0.8f);
 
+            //sonido de recoger power-up
+            if (carro.soundScript != null)
+            {
+                carro.soundScript.PlayPowerup();
+            }
+
             //desaparece un rato
             sprite.enabled = false;
             colisionador.enabled = false;

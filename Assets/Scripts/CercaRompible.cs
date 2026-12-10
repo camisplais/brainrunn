@@ -21,6 +21,7 @@ public class CercaRompible : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
+        ControlCarro carro = other.GetComponentInParent<ControlCarro>();
         bool esJugador = other.GetComponent<ControlCarro>() != null;
         bool esCPU = other.GetComponent<CarroCPU>() != null;
 
@@ -38,6 +39,12 @@ public class CercaRompible : MonoBehaviour
             if (esJugador)
             {
                 modoJuego.MostrarAviso("¡CRASH!", 0.8f);
+                
+                //sonido del choque
+                if (carro.soundScript != null)
+                {
+                    carro.soundScript.PlayCrash();
+                }
             }
         }
     }

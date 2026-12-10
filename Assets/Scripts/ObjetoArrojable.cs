@@ -22,6 +22,16 @@ public class ObjetoArrojable : MonoBehaviour
         delJugador = esDelJugador;
         esTrampa = false;
         Destroy(gameObject, duracionLanzado);
+
+         //sonido de lanzar (solo cuando lanza el jugador)
+        if (delJugador)
+        {
+            SoundScript sonido = FindAnyObjectByType<SoundScript>();
+            if (sonido != null)
+            {
+                sonido.PlayLanzarObjeto();
+            }
+        }
     }
 
     //ModoJuego llama esto para dejarlo en la pista

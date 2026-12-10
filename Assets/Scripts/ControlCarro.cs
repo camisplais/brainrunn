@@ -10,6 +10,7 @@ public class ControlCarro : MonoBehaviour
     public float giro = 150f;
     public float agarre = 0.9f; // en 0 resbala y en 1 no resbala
     public Vector2 frenteSprite = Vector2.up;
+    public SoundScript soundScript;
 
     [HideInInspector] public float multVelocidad = 1f;
     [HideInInspector] public float multAgarre = 1f;
@@ -141,6 +142,14 @@ public class ControlCarro : MonoBehaviour
 
         aceleracionInput = Input.GetAxisRaw("Vertical");
         giroInput = Input.GetAxisRaw("Horizontal");
+        if (aceleracionInput != 0)
+        {
+            soundScript.PlayCarroAvanzando();
+        }
+        else
+        {
+            soundScript.StopCarroAvanzando();
+        }
 
         //derrapa mientras se mantiene presionado el espacio
         derrapando = permitirDerrape && Input.GetKey(KeyCode.Space);
@@ -202,6 +211,7 @@ public class ControlCarro : MonoBehaviour
 
         // Acelerar o frenar
         rigidbody.AddForce(frente * aceleracionInput * aceleracion * mult);
+
 
         // Girar solo si el carro se esta moviendo
         float factorGiro = Mathf.Clamp01(rigidbody.linearVelocity.magnitude / 1.5f);

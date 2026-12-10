@@ -27,11 +27,25 @@ public class ObjetoRecoger : MonoBehaviour
         transform.localScale = new Vector3(escala, escala, 1);
     }
 
-    private void OnTriggerEnter2D(Collider2D other)
+   private void OnTriggerEnter2D(Collider2D other)
     {
+        ControlCarro carro = other.GetComponentInParent<ControlCarro>();
+
         //solo el jugador recoge objetos (si ya tiene 3 de ese tipo, no lo recoge)
-        if (other.GetComponent<ControlCarro>() != null && modoJuego.RecogerObjeto(tipo))
+        if (carro != null && modoJuego.RecogerObjeto(tipo))
         {
+            if (carro.soundScript != null)
+            {
+                if (tipo == 0)
+                {
+                    carro.soundScript.PlayRecogerBomba();    //bomba
+                }
+                else
+                {
+                    carro.soundScript.PlayPowerup();  //bate, zapatillas, capuccino
+                }
+            }
+
             sprite.enabled = false;
             colisionador.enabled = false;
             Invoke(nameof(Aparecer), tiempoReaparecer);

@@ -13,6 +13,12 @@ public class ManchaAceite : MonoBehaviour
         {
             carro.multAgarre = agarreEnAceite;
             Patinar(other);
+
+            //sonido de patinar en el aceite
+            if (carro.soundScript != null)
+            {
+                carro.soundScript.PlayCharcoAceite();
+            }
         }
 
         CarroCPU cpu = other.GetComponent<CarroCPU>();
